@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
-    "test": "node scripts/smoke.mjs"
+    "test": "node scripts/smoke.mjs",
+    "test:local-room": "node scripts/local-room-smoke.mjs"
   },
   "dependencies": {
     "react": "19.2.8",
