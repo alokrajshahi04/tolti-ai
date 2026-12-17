@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_session_cookie
 from app.core.database import get_session
 from app.repositories.events import get_events_after_seq, get_latest_seq
-from app.repositories.memberships import get_membership, list_memberships
+from app.repositories.memberships import get_membership, list_memberships, rooms_for_principal
 from app.repositories.rooms import get_room
 from app.repositories.sessions import get_principal
 from app.services.authorization import get_capabilities
@@ -48,7 +48,7 @@ def create_room_route(
 def list_rooms(session=Depends(get_session_cookie), db: Session = Depends(get_session)):
     if not session:
         raise HTTPException(status_code=401, detail="SESSION_REQUIRED")
-    memberships = list_memberships(db, session.principal_id)
+    memberships = rooms_for_principal(db, session.principal_id)
     items = []
     for m in memberships:
         room = m.room

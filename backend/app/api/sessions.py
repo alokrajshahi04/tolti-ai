@@ -80,4 +80,5 @@ def delete_current_session(
     finally:
         db.close()
     response.delete_cookie("tolti_session", path="/")
-    return Response(status_code=204)
+    response.status_code = 204
+    return response

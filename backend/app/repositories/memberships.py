@@ -53,3 +53,12 @@ def create_membership(
     db.add(membership)
     db.flush()
     return membership
+
+def rooms_for_principal(db, principal_id: UUID):
+    """The room picker lists a person's memberships, not members of one room."""
+    return (
+        db.query(Membership)
+        .options(joinedload(Membership.room))
+        .filter(Membership.principal_id == principal_id)
+        .all()
+    )

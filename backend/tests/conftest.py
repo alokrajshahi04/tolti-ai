@@ -6,38 +6,29 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.engine import URL
 
-from app.core.database import Base, get_session
+from app.core.database import SessionLocal, engine
 from app.main import app
 
-TEST_DB_URL = "sqlite:////tmp/tolti-test.db"
-test_engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
-TestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
-
-
 @pytest.fixture(autouse=True)
-def setup_test_db():
-    Base.metadata.create_all(bind=test_engine)
-    yield
-    Base.metadata.drop_all(bind=test_engine)
-    if os.path.exists("test.db"):
-        os.remove("test.db")
+def setup_test_db(tmp_path, monkeypatch):
+    # Isolate *all* sessions, including helpers that do not use Depends().
+    url = URL.create("sqlite", database=str(tmp_path / "fresh" / "test.db"))
+    test_engine = create_engine(url, connect_args={"check_same_thread": False})
+    monkeypatch.setattr("app.main.engine", test_engine)
+    SessionLocal.configure(bind=test_engine)
+    try:
+        yield
+    finally:
+        SessionLocal.configure(bind=engine)
+        test_engine.dispose()
 
 
 @pytest.fixture
 def client():
-    def override_get_session():
-        db = TestSessionLocal()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
         yield c
-    app.dependency_overrides.clear()
 
 
 def create_session(client: TestClient, display_name: str = "Tester") -> dict:
